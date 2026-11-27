@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#101a1b" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23101c1d'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='42' fill='%23d6b577'%3E未%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="未境：在未知边境，从一无所有开始建立你的新生活。" />
+  <title>未境 · The Uncharted</title>
+  <link rel="stylesheet" href="/src/ui/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="未境 3D 游戏画面"></canvas>
+    <div id="vignette"></div>
+    <div id="damage-flash"></div>
+
+    <section id="main-menu" class="screen menu-screen visible">
+      <div class="menu-atmosphere">
+        <div class="menu-eyebrow"><span></span> AN ORIGINAL SURVIVAL SANDBOX <span></span></div>
+        <div class="menu-title"><div class="title-mark">未</div><h1>未境</h1><p>THE UNCHARTED</p></div>
+        <p class="menu-tagline">世界没有为你准备好道路。<br /><em>从一无所有，建立属于你的生活。</em></p>
+        <div class="menu-actions">
+          <button id="start-btn" class="primary-button"><span>踏入边境</span><small>开始新的人生</small></button>
+          <button id="continue-btn" class="secondary-button">继续旅程</button>
+        </div>
+        <div class="menu-meta"><span>可玩垂直切片 0.1</span><span>第三人称 · 生存 · 经营</span><span>本地持久化</span></div>
+      </div>
+      <aside class="menu-journal">
+        <div class="journal-index">FIELD NOTES / 001</div>
+        <h2>海湾边境</h2>
+        <p>松林覆盖的山谷向雾中的海岸延伸。这里没有现成的家，只有水、土地，以及尚未被命名的可能。</p>
+        <div class="journal-rule"></div>
+        <ul>
+          <li><b>01</b><span>采集与制作</span></li>
+          <li><b>02</b><span>建造与生产</span></li>
+          <li><b>03</b><span>招募与贸易</span></li>
+          <li><b>04</b><span>探索与生存</span></li>
+        </ul>
+        <div class="journal-footer"><i></i> 世界会记住你的选择</div>
+      </aside>
+      <div class="menu-bottom"><span class="desktop-only">WASD 移动</span><span class="desktop-only">E 交互</span><span class="desktop-only">鼠标 视角</span><span class="touch-only">摇杆移动 · 滑动视角 · 右侧按钮交互</span><span class="desktop-only">C 制作</span><span class="desktop-only">B 建造</span></div>
+    </section>
+
+    <section id="hud" class="hud hidden">
+      <div class="hud-top-left">
+        <div class="location-block"><span class="location-dot"></span><div><small>当前区域</small><strong id="location-name">河湾营地</strong></div></div>
+        <div class="survival-bars">
+          <div class="survival-row" data-stat="health"><span class="stat-icon heart"></span><div class="bar"><i id="health-bar"></i></div><b id="health-value">100</b></div>
+          <div class="survival-row" data-stat="hunger"><span class="stat-icon food"></span><div class="bar"><i id="hunger-bar"></i></div><b id="hunger-value">100</b></div>
+          <div class="survival-row" data-stat="thirst"><span class="stat-icon water"></span><div class="bar"><i id="thirst-bar"></i></div><b id="thirst-value">100</b></div>
+          <div class="survival-row" data-stat="warmth"><span class="stat-icon warmth"></span><div class="bar"><i id="warmth-bar"></i></div><b id="warmth-value">100</b></div>
+        </div>
+      </div>
+
+      <div class="compass"><span class="compass-w">W</span><span>·</span><span class="compass-n">N</span><span>·</span><span>E</span><span>·</span><span>S</span><i id="compass-needle"></i></div>
+      <div class="hud-top-right">
+        <div class="time-weather"><div><strong id="day-label">第 1 天</strong><span id="clock-label">08:00</span></div><div class="weather-symbol" id="weather-icon"><i></i></div><span id="weather-label">晴朗</span></div>
+        <button class="icon-button" id="map-btn" title="地图 M"><span class="map-glyph"></span></button>
+        <button class="icon-button" id="pause-btn" title="暂停 ESC"><span class="pause-glyph"></span></button>
+      </div>
+
+      <div class="quest-tracker">
+        <div class="quest-kicker"><span></span> 营地里程碑 <b id="quest-count">01 / 09</b></div>
+        <h3 id="quest-title">采集基础材料</h3>
+        <p id="quest-description">木材 0/5 · 石料 0/4 · 纤维 0/3</p>
+        <div class="quest-progress"><i id="quest-progress-bar"></i></div>
+      </div>
+
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="180" height="180"></canvas>
+        <div class="minimap-north">N</div>
+        <div class="minimap-caption">河湾边境 <span>局部地图</span></div>
+      </div>
+
+      <div id="interaction-prompt" class="interaction-prompt hidden"><kbd>E</kbd><div><strong id="interaction-name">采集木材</strong><span id="interaction-detail">需要石斧</span></div></div>
+      <div id="crosshair" class="crosshair"><i></i></div>
+      <div id="toast-stack" class="toast-stack"></div>
+      <div id="subtitles" class="subtitles"></div>
+
+      <div class="hotbar">
+        <button data-hotbar="1" class="hotbar-slot selected"><kbd>1</kbd><span class="item-icon berry"></span><b>野果</b><em id="berry-count">3</em></button>
+        <button data-hotbar="2" class="hotbar-slot"><kbd>2</kbd><span class="item-icon water"></span><b>净水</b><em id="water-count">2</em></button>
+        <button data-hotbar="3" class="hotbar-slot"><kbd>3</kbd><span class="item-icon axe"></span><b>工具</b><em id="tool-state">未制作</em></button>
+        <div class="hotbar-divider"></div>
+        <button data-panel="craft" class="hotbar-action"><kbd>C</kbd><span>制作</span></button>
+        <button data-panel="build" class="hotbar-action"><kbd>B</kbd><span>建造</span></button>
+        <button data-panel="inventory" class="hotbar-action"><kbd>I</kbd><span>行囊</span></button>
+        <button data-panel="team" class="hotbar-action"><kbd>T</kbd><span>团队</span></button>
+      </div>
+      <div class="hud-help"><span>Shift 奔跑</span><span>空格 闪避</span><span>左键 攻击</span><span>F5 快速保存</span></div>
+      <div id="autosave-indicator"><i></i> 已自动保存</div>
+
+      <div id="mobile-controls" class="mobile-controls" aria-label="触控操作">
+        <div id="move-stick" class="move-stick" role="group" aria-label="移动摇杆"><i id="move-knob"></i><span>移动</span></div>
+        <div class="mobile-actions">
+          <button class="touch-button sprint-button" data-mobile-action="sprint" aria-label="切换奔跑" aria-pressed="false">奔跑</button>
+          <button class="touch-button dodge-button" data-mobile-action="dodge" aria-label="闪避">闪避</button>
+          <button class="touch-button interact-button" data-mobile-action="interact" aria-label="采集或交互">交互</button>
+          <button class="touch-button attack-button" data-mobile-action="attack" aria-label="攻击">攻击</button>
+        </div>
+        <div class="mobile-placement">
+          <button class="touch-button" data-mobile-action="placement-cancel" aria-label="取消建造">取消</button>
+          <button class="touch-button" data-mobile-action="placement-rotate" aria-label="旋转建筑">旋转</button>
+          <button class="touch-button primary-touch" data-mobile-action="placement-confirm" aria-label="确认建造">确认</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel" class="panel-screen hidden" aria-label="游戏面板">
+      <button id="panel-close" class="panel-close" aria-label="关闭">×</button>
+      <div class="panel-heading"><small id="panel-kicker">CAMP MANAGEMENT</small><h2 id="panel-title">制作</h2><p id="panel-subtitle">用双手，把荒野变成生活。</p></div>
+      <div id="panel-content" class="panel-content"></div>
+    </section>
+
+    <section id="pause-screen" class="screen pause-screen hidden">
+      <div class="pause-card"><div class="menu-eyebrow">JOURNEY PAUSED</div><h2>旅程暂停</h2><p>世界会在这里等你。</p><button id="resume-btn" class="primary-button">继续游戏</button><button id="save-btn" class="secondary-button">保存进度</button><button id="menu-btn" class="text-button">返回主菜单</button></div>
+    </section>
+
+    <section id="death-screen" class="screen death-screen hidden">
+      <div class="death-card"><div class="menu-eyebrow">A LIFE REMEMBERED</div><h2>此行止于边境</h2><p id="death-summary"></p><p class="death-note">营地仍会保留。另一个普通人，将带着新的可能醒来。</p><button id="restart-btn" class="primary-button">开始新的人生</button></div>
+    </section>
+
+    <section id="loading-screen" class="screen loading-screen visible"><div class="loading-sigil">未</div><h2>正在唤醒边境</h2><div class="loading-line"><i></i></div><p id="loading-text">生成地形、植被与第一缕晨光…</p></section>
+    <section id="fatal-screen" class="screen fatal-screen hidden"><h2>无法进入边境</h2><p id="fatal-message"></p><button onclick="location.reload()" class="primary-button">重新载入</button></section>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
